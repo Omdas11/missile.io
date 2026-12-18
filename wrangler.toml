@@ -1,0 +1,22 @@
+name = "missile-io"
+main = "src/worker.js"
+compatibility_date = "2025-01-01"
+
+# Static export from `npm run build` (Next.js output: 'export').
+# The Worker serves it and handles /api/* on the same origin.
+[assets]
+directory = "./out"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "missile-io-db"
+# TODO(deploy): replace with the real id from `wrangler d1 create missile-io-db`
+# (local dev uses this placeholder id against a local D1 file).
+database_id = "a4addc3c-4a69-4c34-8dc3-da88de46a3cf"
+
+# Optional: pin the Google OAuth redirect URI. If unset, the Worker derives
+# it from the request origin (<origin>/api/auth/callback) — register exactly
+# that URI in Google Cloud Console.
+# [vars]
+# GOOGLE_OAUTH_REDIRECT_URI = "https://missileio.pages.dev/api/auth/callback"

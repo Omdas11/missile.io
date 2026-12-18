@@ -2,7 +2,7 @@
 
 A **2-minutes-in-space** style HTML5 survival game: your rocket auto-flies upward — steer, dodge everything, and **survive the full 2:00 to win.**
 
-Play it: https://missileio.vercel.app/ (Vercel)
+Play it: https://missileio.vercel.app/ (moving to Cloudflare — see Deploy)
 
 Built with **Next.js** (static export). Run `npm install && npm run dev` to hack on it, `npm run build` to verify the export.
 
@@ -25,19 +25,44 @@ The rocket **always flies forward** — like the real 2 Minutes in Space, holdin
 - **Graphics settings:** LOW / MED / HIGH on the menu (render scale, glow effects, starfield density, particles) plus an FPS meter toggle, for weaker machines.
 - Difficulty ramps the whole flight — the last 10 seconds are a missile storm.
 - Best score and best time are saved locally in the browser.
-- **Online leaderboard:** sign in with Google (top of the menu) to submit your scores to the global TOP PILOTS leaderboard, powered by Firebase.
+- **Online leaderboard:** sign in with Google (top of the menu) to submit your scores to the global TOP PILOTS leaderboard, powered by Cloudflare Workers + D1.
 
 ## Backend
 
-Scores live in Cloud Firestore (`leaderboard` collection) in the user's Firebase project, in the `asia-south1` region. Google sign-in uses Firebase Authentication; Firestore security rules allow public reads and restrict score submissions to signed-in pilots writing their own UID with a non-negative score. Needs one manual step in the Firebase console: Authentication → Get started → enable the Google provider.
+Scores live in Cloudflare D1 (`missile-io-db`: `users`, `sessions`, `runs`,
+`leaderboard` tables, see `migrations/0001_init.sql`). Google sign-in is an
+OAuth authorization-code flow run by the Worker in `src/worker.js`, which
+sets an HttpOnly session cookie. The Worker validates every score
+server-side: the run must exist and belong to the signed-in pilot, each run
+can submit only once, and the score must be earnable in the run's wall-clock
+time (max 100 pts/sec). The game itself is a static Next.js export served by
+the same Worker (Workers Static Assets, `out/`).
 
-## Files
-
-- `index.html` — page, HUD, menus
-- `style.css` — all styling
-- `game.js` — the whole game (canvas rendering, synthesized WebAudio SFX)
-- `assets/` — ship, UFO and meteor sprites from [Kenney's Space Shooter](https://kenney.nl/assets/space-shooter) (CC0 — credited anyway)
+One manual step in Google Cloud Console: create an OAuth client (Web
+application) and add the authorised redirect URI
+`<site origin>/api/auth/callback`, then set the Worker secrets
+`GOOGLE_OAUTH_CLIENT_ID` and `GOOGLE_OAUTH_CLIENT_SECRET`.
 
 ## Deploy
 
-Any static host works. GitHub Pages is enabled on this repo (`main` branch, `/` root).
+```bash
+npm run build
+wrangler d1 create missile-io-db        # once: put the id in wrangler.toml
+wrangler d1 migrations apply missile-io-db --remote
+wrangler secret put GOOGLE_OAUTH_CLIENT_ID
+wrangler secret put GOOGLE_OAUTH_CLIENT_SECRET
+wrangler deploy
+```
+
+Local dev: `npm run dev` for the game; `wrangler dev --local` for the Worker
++ local D1 (put test values in `.dev.vars`, never commit it).
+
+## Files
+
+- `app/` + `components/GameShell.jsx` — Next.js shell, page, HUD, menus
+- `lib/game.js` — the whole game (canvas rendering, synthesized WebAudio SFX)
+  plus the Cloudflare backend client (auth + leaderboard)
+- `lib/cloudflare-init.js` — boots the backend client
+- `src/worker.js` — Cloudflare Worker: static assets + /api/* (OAuth, D1)
+- `migrations/0001_init.sql` — D1 schema
+- `public/assets/` — ship, UFO and meteor sprites from [Kenney's Space Shooter](https://kenney.nl/assets/space-shooter) (CC0 — credited anyway)

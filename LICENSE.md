@@ -37,5 +37,4 @@ mechanics are original implementations.
 - **Space shooter sprites** (player ship, meteors, UFO) by Kenney
   (https://kenney.nl), released under **CC0 1.0 Universal** (public domain).
   Used from the "Space Shooter" pack with vector-drawn fallbacks.
-- **Firebase** JavaScript SDK (Google) — Apache License 2.0, loaded via npm.
 - **Next.js / React** (Vercel / Meta) — MIT License, build tooling only.

@@ -40,7 +40,7 @@ export default function GameShell() {
       booted.current = true;
       (async () => {
         await import('../lib/game.js');
-        await import('../lib/firebase-init.js');
+        await import('../lib/cloudflare-init.js');
       })();
     }
     return () => window.removeEventListener('keydown', onKey);
