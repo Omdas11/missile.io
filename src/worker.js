@@ -169,10 +169,11 @@ async function handleSubmitScore(env, req) {
   if (typeof duration !== 'number' || duration < 0) return json({ error: 'invalid duration' }, 400);
 
   const run = await env.DB.prepare(
-    'SELECT run_id, user_id, started_at FROM runs WHERE run_id = ?'
+    'SELECT run_id, user_id, difficulty, started_at FROM runs WHERE run_id = ?'
   ).bind(runId).first();
   if (!run) return json({ error: 'unknown run' }, 400);
   if (run.user_id !== user.id) return json({ error: 'run belongs to another pilot' }, 403);
+  if (run.difficulty !== difficulty) return json({ error: 'run difficulty mismatch' }, 400);
 
   const existing = await env.DB.prepare(
     'SELECT run_id FROM leaderboard WHERE run_id = ?'
@@ -197,17 +198,26 @@ async function handleSubmitScore(env, req) {
   return json({ ok: true, runId }, 201);
 }
 
-async function handleGetBoard(env) {
-  const { results } = await env.DB.prepare(
-    'SELECT run_id AS runId, user_id AS userId, name, avatar, score, difficulty, duration, created_at ' +
-    'FROM leaderboard ORDER BY score DESC LIMIT 60'
-  ).all();
-  // Best score per pilot only, then top 10 (same board the game showed before).
-  const best = new Map();
-  for (const r of results || []) {
-    if (!best.has(r.userId)) best.set(r.userId, r);
+async function handleGetBoard(env, url) {
+  const difficulty = url.searchParams.get('difficulty');
+  if (difficulty !== null && !DIFFICULTIES.has(difficulty)) {
+    return json({ error: 'invalid difficulty' }, 400);
   }
-  return json([...best.values()].slice(0, 10));
+  // Select one winning run per pilot before limiting the result.
+  const query = env.DB.prepare(`
+    WITH ranked AS (
+      SELECT *, ROW_NUMBER() OVER (
+        PARTITION BY user_id ORDER BY score DESC, created_at, run_id
+      ) AS position
+      FROM leaderboard
+      ${difficulty ? 'WHERE difficulty = ?' : ''}
+    )
+    SELECT run_id AS runId, user_id AS userId, name, avatar, score, difficulty, duration, created_at
+    FROM ranked WHERE position = 1
+    ORDER BY score DESC, created_at, run_id LIMIT 10
+  `);
+  const { results } = await (difficulty ? query.bind(difficulty) : query).all();
+  return json(results);
 }
 
 export default {
@@ -220,7 +230,7 @@ export default {
         if (url.pathname === '/api/auth/me' && req.method === 'GET') return await handleAuthMe(env, req);
         if (url.pathname === '/api/auth/logout' && req.method === 'POST') return await handleAuthLogout(env, req);
         if (url.pathname === '/api/runs' && req.method === 'POST') return await handleCreateRun(env, req);
-        if (url.pathname === '/api/leaderboard' && req.method === 'GET') return await handleGetBoard(env);
+        if (url.pathname === '/api/leaderboard' && req.method === 'GET') return await handleGetBoard(env, url);
         if (url.pathname === '/api/leaderboard' && req.method === 'POST') return await handleSubmitScore(env, req);
         return json({ error: 'not found' }, 404);
       } catch (e) {
