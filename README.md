@@ -2,7 +2,7 @@
 
 A **2-minutes-in-space** style HTML5 survival game: your rocket auto-flies upward — steer, dodge everything, and **survive the full 2:00 to win.**
 
-Play it: https://missileio.vercel.app/ (moving to Cloudflare — see Deploy)
+Play it: https://missile-io.omdasg11.workers.dev/ (Cloudflare Workers + D1, auto-deploys from GitHub main)
 
 Built with **Next.js** (static export). Run `npm install && npm run dev` to hack on it, `npm run build` to verify the export.
 
