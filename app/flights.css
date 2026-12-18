@@ -1,0 +1,11 @@
+#flight-log { width:100%; text-align:left; margin-top:20px; font-variant-numeric:tabular-nums; color:#e9f2ff; }
+#flight-log h3, #flight-log div { display:flex; align-items:center; gap:10px; font-size:14px; padding:10px 0; margin:0; }
+#flight-log small, #flight-log p { font-size:12px; color:#aabacf; font-weight:400; }
+#flight-log small, #flight-log b { margin-left:auto; }
+#flight-log div { border-top:1px solid #ffffff20; }
+#flight-log span { text-transform:capitalize; width:65px; }
+#flight-log time { color:#b8c9dc; }
+#flight-log strong { color:#65e6ae; }
+#board-filters { display:flex; gap:5px; margin:12px 0; }
+#board-filters button { flex:1; min-height:40px; border:1px solid #ffffff30; color:#d6e5fa; background:#101c30; border-radius:7px; text-transform:uppercase; font:700 12px system-ui; cursor:pointer; }
+#board-filters button[aria-pressed=true] { background:#ff7136; color:#100b09; }
