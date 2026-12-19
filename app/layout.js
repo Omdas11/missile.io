@@ -1,5 +1,6 @@
 import './globals.css';
 import './flights.css';
+import './arcade.css';
 
 export const metadata = {
   title: 'missile.io — dodge the swarm',
