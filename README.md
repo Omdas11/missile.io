@@ -29,7 +29,7 @@ The rocket **always flies forward** — like the real 2 Minutes in Space, holdin
 
 ## Backend
 
-Scores live in Cloudflare D1 (`missile-io-db`: `users`, `sessions`, `runs`,
+Scores live in Cloudflare D1 (`odstudios-db`: `users`, `sessions`, `runs`,
 `leaderboard` tables, see `migrations/0001_init.sql`). Google sign-in is an
 OAuth authorization-code flow run by the Worker in `src/worker.js`, which
 sets an HttpOnly session cookie. The Worker validates every score
@@ -47,8 +47,8 @@ application) and add the authorised redirect URI
 
 ```bash
 npm run build
-wrangler d1 create missile-io-db        # once: put the id in wrangler.toml
-wrangler d1 migrations apply missile-io-db --remote
+wrangler d1 create odstudios-db        # once: put the id in wrangler.toml
+wrangler d1 migrations apply odstudios-db --remote
 wrangler secret put GOOGLE_OAUTH_CLIENT_ID
 wrangler secret put GOOGLE_OAUTH_CLIENT_SECRET
 wrangler deploy
